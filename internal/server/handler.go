@@ -198,8 +198,8 @@ func NewHandler(cfg Config) *Handler {
 	h.mux.HandleFunc("GET /api/checkin/status", requireAPIKey(cfg.APIKey, h.apiCheckinStatus))
 
 	// 前端
-	h.mux.HandleFunc("GET /admin", h.serveAdmin)
-	h.mux.HandleFunc("GET /admin/", h.serveAdmin)
+	h.mux.HandleFunc("GET /admin", requireAdminBasicAuth(cfg.APIKey, h.serveAdmin))
+	h.mux.HandleFunc("GET /admin/", requireAdminBasicAuth(cfg.APIKey, h.serveAdmin))
 	h.mux.HandleFunc("/", h.serveIndex)
 
 	// 临期优先选号：后台定期拉每号套餐到期信息写回 pool（看板关着也生效）
