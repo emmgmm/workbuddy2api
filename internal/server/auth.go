@@ -3,6 +3,7 @@ package server
 
 import (
 	"net/http"
+	"crypto/subtle"
 	"strings"
 )
 
@@ -30,6 +31,21 @@ func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 		if extractKey(r) != apiKey {
 			writeOpenAIError(w, http.StatusUnauthorized, "invalid_api_key",
 				"missing or invalid API key")
+			return
+		}
+		next(w, r)
+	}
+}
+func requireAdminBasicAuth(apiKey string, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if apiKey == "" {
+			next(w, r)
+			return
+		}
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "admin" || subtle.ConstantTimeCompare([]byte(pass), []byte(apiKey)) != 1 {
+			w.Header().Set("WWW-Authenticate", `Basic realm="workbuddy2api admin"`)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		next(w, r)
